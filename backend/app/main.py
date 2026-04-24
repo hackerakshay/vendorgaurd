@@ -6,6 +6,7 @@ Docs: http://localhost:8000/docs
 from __future__ import annotations
 
 import asyncio
+import csv
 import io
 import json
 import time
@@ -180,10 +181,22 @@ def companies_library() -> dict:
                 category = "breached"
             else:
                 category = "mid"
+        risk_label = (
+            "Strong / secure benchmark"
+            if category == "strong"
+            else "Very weak / breach-risk benchmark"
+            if category == "breached"
+            else "Medium-risk remediation benchmark"
+        )
         companies.append({
             "domain": domain,
             "label": info.get("label", domain),
+            "summary": info.get("summary", ""),
+            "why_it_matters": info.get("why_it_matters", ""),
+            "what_makes_us_different": info.get("what_makes_us_different", ""),
+            "recommended_demo": info.get("recommended_demo", ""),
             "category": category,
+            "risk_label": risk_label,
             "trust_score": score_obj.score,
             "band": score_obj.band,
             "findings_count": len(raw_findings),
@@ -357,12 +370,25 @@ async def audit_pipeline(vendor: str) -> dict:
             "total_exposure_inr": exposure,
             "data_sources_used": list(set(f.source for f in merged)),
             "apis_queried": {
-                "shodan": settings.has_shodan,
-                "hibp": settings.has_hibp,
-                "virustotal": settings.has_virustotal,
-                "nuclei": settings.has_nuclei,
-                "ai": settings.has_ai,
+                "shodan": {"mode": "live" if settings.has_shodan else "demo mock", "findings": len(shodan_f)},
+                "hibp": {"mode": "live" if settings.has_hibp else "demo mock", "findings": len(hibp_f)},
+                "virustotal": {"mode": "live" if settings.has_virustotal else "demo mock", "findings": len(vt_f)},
+                "nuclei": {"mode": "live" if settings.has_nuclei else "demo mock", "findings": len(nuclei_f)},
+                "dns": {"mode": "live public resolver", "findings": len(dns_findings)},
+                "tls": {"mode": "live handshake", "findings": len(tls_findings)},
+                "crt_sh": {"mode": "live public CT logs", "findings": len(ct_findings)},
+                "ai": {"mode": "live" if settings.has_ai else "template fallback", "findings": 0},
             },
+            "fetch_log": [
+                f"DNS hygiene: {len(dns_findings)} finding(s)",
+                f"TLS handshake: {len(tls_findings)} finding(s)",
+                f"crt.sh CT logs: {len(ct_findings)} finding(s)",
+                f"Shodan {'live' if settings.has_shodan else 'demo mock'}: {len(shodan_f)} finding(s)",
+                f"HIBP {'live' if settings.has_hibp else 'demo mock'}: {len(hibp_f)} finding(s)",
+                f"VirusTotal {'live' if settings.has_virustotal else 'demo mock'}: {len(vt_f)} finding(s)",
+                f"Nuclei {'live' if settings.has_nuclei else 'demo mock'}: {len(nuclei_f)} finding(s)",
+                f"Demo corpus merge: {len(mock)} deterministic finding(s)",
+            ],
             "executive_summary": summary,
             "recommendation": (
                 "BLOCK — Immediate vendor access revocation required"
@@ -845,8 +871,7 @@ async def alerts_stream(request: Request):
 
 
 # ------------------------------------------------------------------ report
-@app.get("/report/{vendor}.pdf")
-async def report_pdf(vendor: str):
+async def _report_pdf_response(vendor: str):
     vendor = vendor.strip().lower()
     scan = await store.load_scan(vendor)
     if not scan:
@@ -1135,6 +1160,10 @@ async def audit_bundle(vendor: str):
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr(f"{vendor}/scan.json", json.dumps(scan, indent=2, default=str))
         zf.writestr(f"{vendor}/playbook.json", json.dumps(pb, indent=2, default=str))
+        zf.writestr(f"{vendor}/dpdp-exposure.csv", _dpdp_csv(scan))
+        zf.writestr(f"{vendor}/playbook.csv", _playbook_csv(pb))
+        zf.writestr(f"{vendor}/pipeline-summary.json", json.dumps(_pipeline_summary_for_scan(scan), indent=2, default=str))
+        zf.writestr(f"{vendor}/cert-in-form-a-draft.json", json.dumps(_certin_draft(vendor, scan), indent=2, default=str))
         zf.writestr(
             f"{vendor}/alerts.json",
             json.dumps(vendor_alerts, indent=2, default=str),
@@ -1147,6 +1176,8 @@ async def audit_bundle(vendor: str):
             zf.writestr(f"{vendor}/board-report.error.txt", f"render failed: {e}")
         # CERT-In PDF (first critical alert, if any)
         crit = next((a for a in vendor_alerts if a.get("severity") in ("critical", "high")), None)
+        if not crit:
+            crit = _synthetic_incident_alert(vendor, scan)
         if crit:
             try:
                 certin = incident.render_pdf(crit, scan)
@@ -1166,6 +1197,107 @@ async def audit_bundle(vendor: str):
         media_type="application/zip",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+def _csv(rows: list[list[object]]) -> str:
+    sio = io.StringIO()
+    w = csv.writer(sio)
+    w.writerows(rows)
+    return sio.getvalue()
+
+
+def _dpdp_csv(scan: dict) -> str:
+    rows: list[list[object]] = [["Clause", "Obligation", "Finding", "Liability INR", "Immediate action"]]
+    for m in scan.get("dpdp") or []:
+        rows.append([
+            m.get("clause", ""),
+            m.get("obligation", ""),
+            m.get("finding_id", ""),
+            m.get("max_penalty_inr", ""),
+            m.get("immediate_action", ""),
+        ])
+    return _csv(rows)
+
+
+def _playbook_csv(pb: dict) -> str:
+    rows: list[list[object]] = [["Task", "Clause", "Owner", "SLA days", "Savings INR", "Status"]]
+    for r in pb.get("items") or []:
+        rows.append([
+            r.get("task", ""),
+            r.get("clause", ""),
+            r.get("owner", ""),
+            r.get("sla_days", ""),
+            r.get("savings_inr_if_addressed", ""),
+            "Open",
+        ])
+    return _csv(rows)
+
+
+def _pipeline_summary_for_scan(scan: dict) -> dict:
+    findings = scan.get("findings") or []
+    by_source: dict[str, int] = {}
+    for f in findings:
+        src = str(f.get("source") or "unknown")
+        by_source[src] = by_source.get(src, 0) + 1
+    return {
+        "total_steps": 6,
+        "status": "complete",
+        "vendor": scan.get("vendor"),
+        "trust": scan.get("trust"),
+        "sources": by_source,
+        "steps": [
+            {"step": 1, "label": "DNS & TLS Analysis", "sources": ["dns", "tls"], "findings_count": by_source.get("dns", 0) + by_source.get("tls", 0)},
+            {"step": 2, "label": "Certificate Transparency Scan", "sources": ["crt.sh"], "findings_count": by_source.get("crt.sh", 0)},
+            {"step": 3, "label": "Threat Intelligence Feeds", "sources": ["shodan", "hibp", "virustotal"], "findings_count": by_source.get("shodan", 0) + by_source.get("hibp", 0) + by_source.get("virustotal", 0)},
+            {"step": 4, "label": "Vulnerability Scanning", "sources": ["nuclei"], "findings_count": by_source.get("nuclei", 0)},
+            {"step": 5, "label": "DPDP Act 2023 Mapping", "sources": ["dpdp-rule", "rag"], "findings_count": len(scan.get("dpdp") or [])},
+            {"step": 6, "label": "AI Risk Analysis & Scoring", "sources": ["trust-score", "ai-summary"], "findings_count": 0},
+        ],
+    }
+
+
+def _certin_draft(vendor: str, scan: dict) -> dict:
+    severe = [
+        f for f in (scan.get("findings") or [])
+        if f.get("severity") in ("critical", "high")
+    ]
+    return {
+        "vendor": vendor,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "incident_classification": "Vendor risk / possible personal-data exposure",
+        "trust": scan.get("trust"),
+        "dpdp_exposure_inr": scan.get("total_dpdp_exposure_inr") or 0,
+        "priority_findings": [
+            {"severity": f.get("severity"), "source": f.get("source"), "title": f.get("title")}
+            for f in severe[:10]
+        ],
+        "recommended_actions": [
+            "Preserve scan.json, pipeline-summary.json, and board-report.pdf.",
+            "Notify CISO and DPO immediately.",
+            "If confirmed personal-data breach, prepare CERT-In and Data Protection Board notifications.",
+            "Suspend or gateway-restrict vendor access until critical controls are remediated.",
+        ],
+    }
+
+
+def _synthetic_incident_alert(vendor: str, scan: dict) -> dict | None:
+    severe = next(
+        (f for f in (scan.get("findings") or []) if f.get("severity") in ("critical", "high")),
+        None,
+    )
+    if not severe:
+        return None
+    return {
+        "id": f"draft-{vendor.replace('.', '-')}",
+        "at": datetime.now(timezone.utc).isoformat(),
+        "vendor": vendor,
+        "severity": severe.get("severity", "high"),
+        "title": severe.get("title", "High-risk vendor finding"),
+        "summary": severe.get("description", "VendorGuard generated incident draft from scan evidence."),
+        "action_taken": "Draft generated from scan evidence; verify incident status before external submission.",
+        "dpdp_exposure_inr": int(scan.get("total_dpdp_exposure_inr") or 0),
+        "containment_seconds": 0.0,
+    }
 
 
 def _audit_readme(vendor: str, scan: dict, pb: dict, alerts: list[dict]) -> str:
@@ -1198,10 +1330,14 @@ Tool: VendorGuard AI v{__version__}
 
 ## Files in this bundle
 - `scan.json` — full OSINT + scoring + DPDP mapping payload (machine-readable).
+- `pipeline-summary.json` — six-layer pipeline summary with source counts.
+- `dpdp-exposure.csv` — DPDP clause exposure table ready for spreadsheets.
 - `playbook.json` — Monday remediation playbook: owners, SLAs, ₹ savings, frameworks.
+- `playbook.csv` — playbook spreadsheet export.
+- `cert-in-form-a-draft.json` — structured CERT-In / DPB notification inputs.
 - `alerts.json` — gateway / canary / rule-engine alerts observed for this vendor.
 - `board-report.pdf` — CISO-ready PDF (same content served by `GET /report/{{vendor}}.pdf`).
-- `certin-incident-*.pdf` — CERT-In 6-hour incident Form-A (if a critical alert exists).
+- `certin-incident-*.pdf` — CERT-In 6-hour incident Form-A (from alert, or high-risk scan draft).
 - `README.md` — this file.
 
 ## Playbook summary
@@ -1344,3 +1480,8 @@ async def report_certin_pdf(vendor: str):
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@app.get("/report/{vendor}.pdf")
+async def report_pdf(vendor: str):
+    return await _report_pdf_response(vendor)

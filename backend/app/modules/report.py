@@ -91,6 +91,35 @@ def render_pdf(scan: dict) -> bytes:
     story.append(Paragraph("AI Risk Summary", h2))
     story.append(Paragraph(scan.get("ai_summary", "").replace("\n", "<br/>"), body))
 
+    # --- Pipeline story ---------------------------------------------------
+    story.append(Paragraph("Six-layer Evidence Pipeline", h2))
+    sources: dict[str, int] = {}
+    for f in scan.get("findings", []):
+        src = f.get("source", "unknown")
+        sources[src] = sources.get(src, 0) + 1
+    pipeline_rows = [
+        ["Layer", "What was fetched", "Evidence"],
+        ["1", "DNS + TLS", f"{sources.get('dns', 0) + sources.get('tls', 0)} finding(s)"],
+        ["2", "Certificate Transparency", f"{sources.get('crt.sh', 0)} finding(s)"],
+        ["3", "Threat intel", f"{sources.get('shodan', 0) + sources.get('hibp', 0) + sources.get('virustotal', 0)} finding(s)"],
+        ["4", "CVE / nuclei scan", f"{sources.get('nuclei', 0)} finding(s)"],
+        ["5", "DPDP mapping", f"{len(scan.get('dpdp', []))} clause mapping(s)"],
+        ["6", "AI score + board summary", f"{trust.get('score','—')}/100 · {trust.get('band','—')}"],
+    ]
+    p_tbl = Table(pipeline_rows, colWidths=[15 * mm, 85 * mm, 75 * mm])
+    p_tbl.setStyle(TableStyle([
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#cbd5e1")),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), 3),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+    ]))
+    story.append(p_tbl)
+
     # --- Findings --------------------------------------------------------
     story.append(Paragraph("Technical Findings", h2))
     f_rows = [["#", "Source", "Severity", "Finding"]]

@@ -50,6 +50,33 @@ def test_scan_demo_vendor(client):
     assert any(m.get("rag_quote") for m in body["dpdp"])
 
 
+def test_submission_demo_company_library(client):
+    r = client.get("/companies")
+    assert r.status_code == 200
+    body = r.json()
+    all_companies = {c["domain"]: c for c in body["all"]}
+    expected = {
+        "google-cloud-vendor.com": "strong",
+        "microsoft-enterprise.com": "strong",
+        "apple-enterprise-vendor.com": "strong",
+        "cleanpay-gateway.com": "strong",
+        "paytrust-partner.com": "mid",
+        "healthbuddy-partner.com": "mid",
+        "databridge-cloud.com": "mid",
+        "tcs-outsource-vendor.com": "mid",
+        "shopquick-vendor.com": "breached",
+        "yahoo-legacy-services.com": "breached",
+        "equifax-analytics.com": "breached",
+        "logix-crm-india.com": "breached",
+    }
+    assert expected.keys() <= all_companies.keys()
+    for domain, category in expected.items():
+        company = all_companies[domain]
+        assert company["category"] == category
+        assert company["what_makes_us_different"]
+        assert company["why_it_matters"]
+
+
 def test_gateway_flow_blocks_bulk_export(client):
     v = "paytrust-partner.com"
     # Reset from any prior test run
@@ -398,6 +425,10 @@ def test_audit_bundle_zip(client):
     # Required artefacts in the bundle
     assert "paytrust-partner.com/scan.json" in names
     assert "paytrust-partner.com/playbook.json" in names
+    assert "paytrust-partner.com/dpdp-exposure.csv" in names
+    assert "paytrust-partner.com/playbook.csv" in names
+    assert "paytrust-partner.com/pipeline-summary.json" in names
+    assert "paytrust-partner.com/cert-in-form-a-draft.json" in names
     assert "paytrust-partner.com/alerts.json" in names
     assert "paytrust-partner.com/README.md" in names
     # Board PDF must be a real PDF

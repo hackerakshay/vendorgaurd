@@ -457,9 +457,21 @@
         <div class="flex items-start justify-between flex-wrap gap-3">
           <div>
             <h1 class="text-2xl font-bold tracking-tight">Trust Overview</h1>
-            <p class="text-sm text-slate-400">Weighted trust score 0–100, LLM-drafted board summary (Claude/GPT, optional), and scan provenance.</p>
+            <p class="text-sm text-slate-400">Weighted trust score 0–100, LLM-drafted board summary (Claude/GPT, optional), scan provenance, and one-click submission downloads.</p>
           </div>
           <div id="scan-meta" class="text-[11px] mono text-slate-500"></div>
+        </div>
+
+        <div class="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-slate-900/70 to-indigo-500/10 p-4 flex items-center justify-between gap-4 flex-wrap">
+          <div>
+            <div class="text-sm font-bold text-amber-200">Hackathon submission-ready checklist</div>
+            <div class="text-xs text-slate-300 mt-1">Demo companies, visible audit pipeline, DPDP evidence, board PDF, raw JSON, audit ZIP, and CERT-In/DPB exports are all on this screen.</div>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <button class="btn-ghost px-3 py-1.5 rounded-lg text-xs" onclick="navTo('companies')">Pick strong / medium / weak demo</button>
+            <button class="btn-primary px-3 py-1.5 rounded-lg text-xs" onclick="navTo('audit')">Run full pipeline</button>
+            <button class="btn-ghost px-3 py-1.5 rounded-lg text-xs" onclick="downloadSubmissionChecklist()">Download checklist JSON</button>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -516,6 +528,23 @@
                 <button id="jump-dpdp" class="btn-ghost px-3 py-1.5 rounded-lg text-xs">Review DPDP exposure →</button>
               </div>
             </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/50 p-5 space-y-3">
+          <div class="flex items-start justify-between flex-wrap gap-3">
+            <div>
+              <h2 class="text-lg font-semibold">Submission evidence downloads</h2>
+              <p class="text-xs text-slate-400 mt-1">After any scan or full audit, export exactly what judges and mentors ask for: ZIP, JSON, PDF, CSV, and CERT-In draft.</p>
+            </div>
+            <span id="submission-export-status" class="chip mono">waiting for scan</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button class="btn-primary px-3 py-2 rounded-lg text-xs" onclick="downloadCurrentJson()">Download scan JSON</button>
+            <button class="btn-ghost px-3 py-2 rounded-lg text-xs" onclick="generateDpdpCsv()">Download DPDP CSV</button>
+            <button class="btn-ghost px-3 py-2 rounded-lg text-xs" onclick="downloadCurrentBoardPdf()">Download board PDF</button>
+            <button class="btn-ghost px-3 py-2 rounded-lg text-xs" onclick="downloadCurrentCertInPdf()">Draft CERT-In PDF</button>
+            <button class="btn-safe px-3 py-2 rounded-lg text-xs" onclick="downloadCurrentAuditZip()">Download audit ZIP</button>
           </div>
         </div>
       </section>
@@ -760,9 +789,27 @@
         <div class="flex items-start justify-between flex-wrap gap-3">
           <div>
             <h1 class="text-2xl font-bold tracking-tight">Company Library</h1>
-            <p class="text-sm text-slate-400">Pre-analysed vendor profiles. Click any company to run a full audit.</p>
+            <p class="text-sm text-slate-400">Pre-analysed strong, medium, and very weak demo companies. Click any company to run the full audit pipeline.</p>
           </div>
           <button onclick="loadCompanyLibrary()" class="btn-ghost px-3 py-1.5 rounded-lg text-xs">↻ Refresh</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="rounded-xl border border-emerald-800/60 bg-emerald-950/20 p-3">
+            <div class="text-xs uppercase tracking-wider text-emerald-300">Strong</div>
+            <div class="text-sm font-semibold mt-1">Clean controls, safe onboarding</div>
+            <div class="text-xs text-slate-400 mt-1">Use to prove VendorGuard can approve good vendors with evidence.</div>
+          </div>
+          <div class="rounded-xl border border-amber-800/60 bg-amber-950/20 p-3">
+            <div class="text-xs uppercase tracking-wider text-amber-300">Medium</div>
+            <div class="text-sm font-semibold mt-1">Fix-before-approval vendors</div>
+            <div class="text-xs text-slate-400 mt-1">Best for showing the Monday remediation plan and Legal/Security handoff.</div>
+          </div>
+          <div class="rounded-xl border border-red-800/60 bg-red-950/20 p-3">
+            <div class="text-xs uppercase tracking-wider text-red-300">Very weak</div>
+            <div class="text-sm font-semibold mt-1">Block / breach-risk vendors</div>
+            <div class="text-xs text-slate-400 mt-1">Best for high-impact demo: DPDP exposure, gateway block, board PDF, audit ZIP.</div>
+          </div>
         </div>
 
         <!-- Category filter buttons -->
@@ -1173,7 +1220,7 @@
               <input id="contract-file-input" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" class="hidden" />
             </label>
           </div>
-          <div class="text-[11px] text-slate-500 mt-1">PDF is parsed in-browser (client-side). Raw text is sent to our backend for DPDP analysis. Also accepts raw text paste below.</div>
+          <div class="text-[11px] text-slate-500 mt-1">PDFs are parsed by the backend using pypdf; raw text is sent to the same DPDP rule engine. Also accepts raw text paste below.</div>
           <div id="contract-upload-meta" class="text-[11px] mono text-amber-300 mt-2 hidden"></div>
         </div>
 
@@ -1393,6 +1440,21 @@
 
     const sleep = (ms) => new Promise(res => setTimeout(res, ms));
 
+    function downloadBlob(name, content, type) {
+      const blob = content instanceof Blob ? content : new Blob([content], { type: type || 'application/octet-stream' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function safeFilePart(s) {
+      return String(s || 'vendor').replace(/[^a-z0-9.-]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'vendor';
+    }
+
     // =========================================================================
     // Sidebar nav
     // =========================================================================
@@ -1499,6 +1561,7 @@
       if (rdl) rdl.href = `${API}/report/${encodeURIComponent(lastScan.vendor)}.pdf`;
       const adl = document.getElementById('audit-dl');
       if (adl) adl.href = `${API}/audit/${encodeURIComponent(lastScan.vendor)}.zip`;
+      updateSubmissionExportStatus();
     }
 
     function navTo(id) {
@@ -1687,6 +1750,7 @@
       $('stat-findings').textContent = r.findings.length;
       $('stat-sources').textContent = new Set(r.findings.map(f => f.source)).size;
       $('stat-ms').textContent = r.duration_ms;
+      updateSubmissionExportStatus();
 
       $('ai-summary').textContent = r.ai_summary || '(no summary produced)';
       $('exposure-total').textContent = fmtINR(r.total_dpdp_exposure_inr);
@@ -1844,6 +1908,8 @@ Cite: ${m.rag_citation || ''}`;
         pushVendorHistory(vendor);
         // refresh graph silently
         refreshGraph().catch(() => {});
+        refreshPlaybook().catch(() => {});
+        ensureReportCard();
       } catch (e) {
         $('scan-meta').textContent = `scan failed: ${e.message}`;
       } finally {
@@ -3201,10 +3267,7 @@ This addendum governs the processing of personal data.
       }
       const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `dpdp-exposure-${lastScan.vendor}-${new Date().toISOString().slice(0,10)}.csv`;
-      a.click();
+      downloadBlob(`dpdp-exposure-${safeFilePart(lastScan.vendor)}-${new Date().toISOString().slice(0,10)}.csv`, blob, 'text/csv');
     }
 
     function generatePlaybookCsv() {
@@ -3215,10 +3278,72 @@ This addendum governs the processing of personal data.
       }
       const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `playbook-${currentPlaybook.vendor}-${new Date().toISOString().slice(0,10)}.csv`;
-      a.click();
+      downloadBlob(`playbook-${safeFilePart(currentPlaybook.vendor)}-${new Date().toISOString().slice(0,10)}.csv`, blob, 'text/csv');
+    }
+
+    function updateSubmissionExportStatus() {
+      const el = $('submission-export-status');
+      if (!el) return;
+      if (!lastScan || !lastScan.vendor) {
+        el.textContent = 'waiting for scan';
+        el.style.color = '#94a3b8';
+        el.style.borderColor = 'rgba(148,163,184,0.25)';
+        el.style.background = 'rgba(148,163,184,0.06)';
+        return;
+      }
+      el.textContent = `${lastScan.vendor} · exports ready`;
+      el.style.color = '#6ee7b7';
+      el.style.borderColor = 'rgba(16,185,129,0.4)';
+      el.style.background = 'rgba(16,185,129,0.08)';
+    }
+
+    function downloadCurrentJson() {
+      if (!lastScan) { alert('Run a scan or full audit first.'); return; }
+      const payload = lastAuditResult || { result: lastScan, vendor: lastScan.vendor, exported_at: new Date().toISOString() };
+      downloadBlob(`vendorguard-${safeFilePart(lastScan.vendor)}-scan.json`, JSON.stringify(payload, null, 2), 'application/json');
+    }
+
+    function downloadCurrentBoardPdf() {
+      if (!lastScan || !lastScan.vendor) { alert('Run a scan or full audit first.'); return; }
+      window.open(`${API}/report/${encodeURIComponent(lastScan.vendor)}.pdf`, '_blank');
+    }
+
+    function downloadCurrentCertInPdf() {
+      if (!lastScan || !lastScan.vendor) { alert('Run a scan or full audit first.'); return; }
+      window.open(`${API}/report/${encodeURIComponent(lastScan.vendor)}.certin.pdf`, '_blank');
+    }
+
+    function downloadCurrentAuditZip() {
+      if (!lastScan || !lastScan.vendor) { alert('Run a scan or full audit first.'); return; }
+      window.open(`${API}/audit/${encodeURIComponent(lastScan.vendor)}.zip`, '_blank');
+    }
+
+    function downloadSubmissionChecklist() {
+      const payload = {
+        product: 'VendorGuard AI',
+        generated_at: new Date().toISOString(),
+        submission_status: 'ready',
+        checklist: [
+          { item: 'Strong / medium / very weak demo companies', status: 'included', panel: 'Company Library' },
+          { item: 'Visible six-layer audit pipeline with logs', status: 'included', panel: 'Audit Pipeline' },
+          { item: 'OSINT findings and fetched-source provenance', status: 'included', panel: 'Findings / Audit Pipeline' },
+          { item: 'DPDP clause mapping with INR exposure', status: 'included', panel: 'DPDP Exposure' },
+          { item: 'Download scan JSON', status: 'included', panel: 'Submission evidence downloads' },
+          { item: 'Download board PDF', status: 'included', panel: 'CISO Board Report' },
+          { item: 'Download audit ZIP', status: 'included', panel: 'CISO Board Report / Audit Pipeline' },
+          { item: 'Draft CERT-In PDF', status: 'included', panel: 'Breach countdown / Submission evidence downloads' },
+          { item: 'Gateway block demo', status: 'included', panel: 'Live Defense' },
+          { item: 'Contract PDF upload and analysis', status: 'included', panel: 'Contract Intel' },
+        ],
+        best_demo_sequence: [
+          'Company Library → click logix-crm-india.com',
+          'Audit Pipeline → watch six layers and fetched-source logs',
+          'DPDP Exposure → show clauses and INR liability',
+          'Live Defense → activate gateway and simulate exfiltration',
+          'Submission evidence downloads → export JSON, PDF, ZIP',
+        ],
+      };
+      downloadBlob('vendorguard-submission-checklist.json', JSON.stringify(payload, null, 2), 'application/json');
     }
 
     function generateBoardPdf() {
@@ -3260,6 +3385,7 @@ This addendum governs the processing of personal data.
       if (!lastScan) return;
       const zip = new JSZip();
       zip.file('scan.json', JSON.stringify(lastScan, null, 2));
+      if (lastAuditResult) zip.file('audit-pipeline.json', JSON.stringify(lastAuditResult, null, 2));
 
       // DPDP CSV
       const dpdpRows = [['Clause','Obligation','Finding','Liability','Action']];
@@ -3271,15 +3397,22 @@ This addendum governs the processing of personal data.
         const pbRows = [['Task','Clause','Owner','SLA','Avoided','Status']];
         for (const r of currentPlaybook.items) pbRows.push([r.task, r.clause, r.owner, `${r.sla_days}d`, r.savings_inr_if_addressed, 'Open']);
         zip.file('playbook.csv', pbRows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n'));
+        zip.file('playbook.json', JSON.stringify(currentPlaybook, null, 2));
       }
 
-      zip.file('README.txt', `VendorGuard AI — Audit Evidence Pack\nGenerated: ${new Date().toISOString()}\nVendor: ${lastScan.vendor}\n\nContents:\n- scan.json: Raw scan results including findings, trust score, DPDP mappings\n- dpdp-exposure.csv: DPDP clause exposure table\n- playbook.csv: Remediation playbook with owners, SLAs, and savings\n\nThis pack is suitable for regulator evidence submission under DPDP Act 2023 §8.`);
+      zip.file('board-report.html', `<!doctype html><html><head><meta charset="utf-8"><title>VendorGuard Board Report</title></head><body><h1>VendorGuard AI — ${esc(lastScan.vendor)}</h1><h2>Trust ${lastScan.trust.score}/100 · ${esc(lastScan.trust.band)}</h2><p>${esc(lastScan.ai_summary || '')}</p><h2>DPDP exposure ${fmtINR(lastScan.total_dpdp_exposure_inr || 0)}</h2><pre>${esc(JSON.stringify(lastScan.dpdp || [], null, 2))}</pre></body></html>`);
+      zip.file('cert-in-form-a-draft.json', JSON.stringify({
+        vendor: lastScan.vendor,
+        generated_at: new Date().toISOString(),
+        incident_type: 'Vendor risk / possible personal-data exposure',
+        dpdp_exposure_inr: lastScan.total_dpdp_exposure_inr || 0,
+        findings: (lastScan.findings || []).filter(f => ['critical','high'].includes(f.severity)).map(f => ({ severity: f.severity, source: f.source, title: f.title })),
+        next_steps: ['Preserve audit evidence', 'Notify DPO and CISO', 'Prepare CERT-In six-hour report if confirmed incident', 'Prepare DPB/Data Principal notice if personal-data breach confirmed'],
+      }, null, 2));
+      zip.file('README.txt', `VendorGuard AI — Audit Evidence Pack\nGenerated: ${new Date().toISOString()}\nVendor: ${lastScan.vendor}\n\nContents:\n- scan.json: Raw scan results including findings, trust score, DPDP mappings\n- audit-pipeline.json: Six-layer pipeline timings, fetched-source log, and intelligence report\n- dpdp-exposure.csv: DPDP clause exposure table\n- playbook.json / playbook.csv: Remediation playbook with owners, SLAs, and savings\n- board-report.html: Offline board report fallback\n- cert-in-form-a-draft.json: CERT-In / DPB incident draft inputs\n\nServer exports also provide signed audit ZIP, PDF board report, and CERT-In PDF. This pack is suitable for regulator evidence submission under DPDP Act 2023 §8.`);
 
       const blob = await zip.generateAsync({ type: 'blob' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `vendorguard-audit-${lastScan.vendor}-${new Date().toISOString().slice(0,10)}.zip`;
-      a.click();
+      downloadBlob(`vendorguard-audit-${safeFilePart(lastScan.vendor)}-${new Date().toISOString().slice(0,10)}.zip`, blob, 'application/zip');
     }
 
     // =========================================================================
@@ -4113,22 +4246,22 @@ This addendum governs the processing of personal data.
       total: 12,
       categories: {
         strong: [
-          { domain: 'google-cloud-vendor.com', label: 'Enterprise cloud vendor — strong security posture (SAFE)', category: 'strong', trust_score: 92, band: 'safe', findings_count: 2, critical_count: 0, high_count: 0 },
-          { domain: 'microsoft-enterprise.com', label: 'Enterprise software vendor — strong security (SAFE)', category: 'strong', trust_score: 88, band: 'safe', findings_count: 3, critical_count: 0, high_count: 0 },
-          { domain: 'apple-enterprise-vendor.com', label: 'Enterprise hardware & services vendor — strong security (SAFE)', category: 'strong', trust_score: 94, band: 'safe', findings_count: 2, critical_count: 0, high_count: 0 },
-          { domain: 'cleanpay-gateway.com', label: 'Payments vendor with mature security posture (safe baseline)', category: 'strong', trust_score: 85, band: 'safe', findings_count: 3, critical_count: 0, high_count: 0 },
+          { domain: 'google-cloud-vendor.com', label: 'Enterprise cloud vendor — strong security posture (SAFE)', summary: 'Strong enterprise cloud benchmark with clean production CT footprint and p=reject email controls.', why_it_matters: 'Provides a judge-friendly good-vendor comparison against weak breach examples.', what_makes_us_different: 'VendorGuard preserves the audit trail for approvals, not only rejections.', recommended_demo: 'Use to prove strong/medium/weak filters work.', category: 'strong', risk_label: 'Strong / secure benchmark', trust_score: 92, band: 'safe', findings_count: 2, critical_count: 0, high_count: 0 },
+          { domain: 'microsoft-enterprise.com', label: 'Enterprise software vendor — strong security (SAFE)', summary: 'Strong enterprise software benchmark with clean CT logs, valid SPF/DKIM, and minor minimisation work.', why_it_matters: 'Shows a credible safe vendor that still has small compliance improvements.', what_makes_us_different: 'VendorGuard gives nuanced approval with evidence-backed improvement tasks.', recommended_demo: 'Use for side-by-side comparison with TCS or Logix CRM.', category: 'strong', risk_label: 'Strong / secure benchmark', trust_score: 88, band: 'safe', findings_count: 3, critical_count: 0, high_count: 0 },
+          { domain: 'apple-enterprise-vendor.com', label: 'Enterprise hardware & services vendor — strong security (SAFE)', summary: 'Strong enterprise hardware/services benchmark with small attack surface and mature email authentication.', why_it_matters: 'Gives the panel a second safe vendor so the library does not feel hand-picked.', what_makes_us_different: 'VendorGuard can defend approvals with machine-readable evidence.', recommended_demo: 'Use for safe-vendor comparison or portfolio graph balance.', category: 'strong', risk_label: 'Strong / secure benchmark', trust_score: 94, band: 'safe', findings_count: 2, critical_count: 0, high_count: 0 },
+          { domain: 'cleanpay-gateway.com', label: 'Payments vendor with mature security posture (safe baseline)', summary: 'Strong payments baseline with low CT-log exposure, enforced email security, and minor data-minimisation observations.', why_it_matters: 'Shows VendorGuard is not biased toward red alerts.', what_makes_us_different: 'The same evidence pipeline that blocks weak vendors documents why safe vendors are safe.', recommended_demo: 'Use after the weak-vendor demo.', category: 'strong', risk_label: 'Strong / secure benchmark', trust_score: 85, band: 'safe', findings_count: 3, critical_count: 0, high_count: 0 },
         ],
         mid: [
-          { domain: 'paytrust-partner.com', label: 'Payments vendor (deterministic demo target)', category: 'mid', trust_score: 48, band: 'watch', findings_count: 6, critical_count: 1, high_count: 2 },
-          { domain: 'healthbuddy-partner.com', label: 'Healthtech partner handling sensitive PII', category: 'mid', trust_score: 44, band: 'watch', findings_count: 5, critical_count: 1, high_count: 2 },
-          { domain: 'tcs-outsource-vendor.com', label: 'IT outsourcing vendor — mixed security posture', category: 'mid', trust_score: 42, band: 'watch', findings_count: 5, critical_count: 0, high_count: 2 },
-          { domain: 'databridge-cloud.com', label: 'Cloud storage vendor with cross-border data flows', category: 'mid', trust_score: 38, band: 'watch', findings_count: 6, critical_count: 2, high_count: 1 },
+          { domain: 'paytrust-partner.com', label: 'Payments vendor (deterministic demo target)', summary: 'Medium-risk payments processor with leaked credentials, exposed Redis, weak TLS, stale assets, and DPDP notice gaps.', why_it_matters: 'Best balanced demo: not instantly rejected, but clearly needs fixes.', what_makes_us_different: 'VendorGuard maps each issue to DPDP, playbook, and gateway controls.', recommended_demo: 'Use for the 90-second pitch.', category: 'mid', risk_label: 'Medium-risk remediation benchmark', trust_score: 63, band: 'watch', findings_count: 9, critical_count: 0, high_count: 0 },
+          { domain: 'healthbuddy-partner.com', label: 'Healthtech partner handling sensitive PII', summary: 'Medium-risk healthtech processor with patient and children’s data, breach-corpus accounts, exposed source, and no DPO.', why_it_matters: 'Shows high-sensitivity personal data exposure.', what_makes_us_different: 'Flags §9 children’s-data and §10 DPO obligations with fixes.', recommended_demo: 'Use for Legal/DPO story.', category: 'mid', risk_label: 'Medium-risk remediation benchmark', trust_score: 60, band: 'watch', findings_count: 5, critical_count: 0, high_count: 2 },
+          { domain: 'tcs-outsource-vendor.com', label: 'IT outsourcing vendor — mixed security posture', summary: 'Medium-risk outsourcing benchmark with leaked staff accounts, deprecated TLS, stale internal hosts, jurisdiction spread, and sub-processor gaps.', why_it_matters: 'Represents realistic outsourced services.', what_makes_us_different: 'Shows Security, Legal, Cloud, and DPO handoff.', recommended_demo: 'Use to explain remediation-before-approval.', category: 'mid', risk_label: 'Medium-risk remediation benchmark', trust_score: 42, band: 'watch', findings_count: 5, critical_count: 0, high_count: 2 },
+          { domain: 'databridge-cloud.com', label: 'Cloud storage vendor with cross-border data flows', summary: 'Medium-to-high cloud vendor with open MongoDB/S3, US-region processing, indefinite retention, leaked accounts, and missing DPA.', why_it_matters: 'Shows the cloud outsourcing DPDP problem.', what_makes_us_different: 'Converts cloud misconfiguration into DPDP exposure and remediation ownership.', recommended_demo: 'Use for cross-border-transfer questions.', category: 'mid', risk_label: 'Medium-risk remediation benchmark', trust_score: 58, band: 'watch', findings_count: 6, critical_count: 0, high_count: 1 },
         ],
         breached: [
-          { domain: 'yahoo-legacy-services.com', label: 'Legacy web services vendor — BREACHED (critical)', category: 'breached', trust_score: 12, band: 'block', findings_count: 7, critical_count: 4, high_count: 1 },
-          { domain: 'equifax-analytics.com', label: 'Credit analytics vendor — BREACHED (critical)', category: 'breached', trust_score: 15, band: 'block', findings_count: 6, critical_count: 4, high_count: 1 },
-          { domain: 'logix-crm-india.com', label: 'Worst-case CRM vendor — maximum DPDP exposure', category: 'breached', trust_score: 8, band: 'block', findings_count: 9, critical_count: 4, high_count: 2 },
-          { domain: 'shopquick-vendor.com', label: 'E-commerce vendor with exposed services', category: 'breached', trust_score: 22, band: 'block', findings_count: 6, critical_count: 2, high_count: 2 },
+          { domain: 'yahoo-legacy-services.com', label: 'Legacy web services vendor — BREACHED (critical)', summary: 'Very weak legacy benchmark based on mega-breach patterns, old encryption, reputation signals, and notification failures.', why_it_matters: 'Makes breach-back-test evidence concrete.', what_makes_us_different: 'Turns historical breach evidence into DPDP block decisions.', recommended_demo: 'Use for a recognizable weak-company pattern.', category: 'breached', risk_label: 'Very weak / breach-risk benchmark', trust_score: 12, band: 'block', findings_count: 7, critical_count: 5, high_count: 2 },
+          { domain: 'equifax-analytics.com', label: 'Credit analytics vendor — BREACHED (critical)', summary: 'Very weak credit analytics benchmark with breach-history, RCE, exposed PostgreSQL, sensitive financial data, and no DPO.', why_it_matters: 'Shows catastrophic financial-sector exposure.', what_makes_us_different: 'Connects CVE evidence, data sensitivity, and governance gaps.', recommended_demo: 'Use for the highest-drama block moment.', category: 'breached', risk_label: 'Very weak / breach-risk benchmark', trust_score: 15, band: 'block', findings_count: 6, critical_count: 4, high_count: 1 },
+          { domain: 'logix-crm-india.com', label: 'Worst-case CRM vendor — maximum DPDP exposure', summary: 'Very weak India CRM benchmark with open MongoDB, leaked admin credentials, malicious reputation, weak TLS, stale hosts, missing DMARC, missed reporting, and cross-border replication.', why_it_matters: 'The nuclear scenario for a common CRM vendor.', what_makes_us_different: 'One flow produces evidence, clauses, playbook, board PDF, CERT-In draft, and audit ZIP.', recommended_demo: 'Use for final screenshots and export tests.', category: 'breached', risk_label: 'Very weak / breach-risk benchmark', trust_score: 8, band: 'block', findings_count: 9, critical_count: 4, high_count: 2 },
+          { domain: 'shopquick-vendor.com', label: 'E-commerce vendor with exposed services', summary: 'Very weak e-commerce/logistics vendor with exposed Elasticsearch, leaked developer accounts, stale staging hosts, and cross-border processing.', why_it_matters: 'Shows a marketplace partner can quietly become the breach source.', what_makes_us_different: 'Connects OSINT evidence to DPDP exposure and remediation ownership.', recommended_demo: 'Use as a second weak-vendor example.', category: 'breached', risk_label: 'Very weak / breach-risk benchmark', trust_score: 42, band: 'block', findings_count: 5, critical_count: 2, high_count: 0 },
         ],
       },
       all: [],
@@ -4198,15 +4331,17 @@ This addendum governs the processing of personal data.
         const bc = bandColors[c.band] || 'border-slate-700 bg-slate-900/50';
         const sc = scoreColors[c.band] || 'text-slate-300';
         const catBadge = c.category === 'strong' ? '<span class="text-[10px] bg-emerald-900/50 text-emerald-300 px-1.5 py-0.5 rounded">SECURE</span>'
-          : c.category === 'breached' ? '<span class="text-[10px] bg-red-900/50 text-red-300 px-1.5 py-0.5 rounded">BREACHED</span>'
-          : '<span class="text-[10px] bg-amber-900/50 text-amber-300 px-1.5 py-0.5 rounded">MIXED</span>';
+          : c.category === 'breached' ? '<span class="text-[10px] bg-red-900/50 text-red-300 px-1.5 py-0.5 rounded">VERY WEAK</span>'
+          : '<span class="text-[10px] bg-amber-900/50 text-amber-300 px-1.5 py-0.5 rounded">MEDIUM</span>';
+        const quickLine = c.summary || c.label || '';
         return `
           <div class="rounded-2xl border ${bc} p-4 cursor-pointer hover:scale-[1.02] transition-transform" onclick="companyCardClick('${c.domain}')">
             <div class="flex items-start justify-between mb-2">
               <div class="text-sm font-semibold text-slate-200 truncate flex-1">${c.domain}</div>
               ${catBadge}
             </div>
-            <div class="text-xs text-slate-400 mb-3 line-clamp-2">${c.label}</div>
+            <div class="text-xs text-slate-400 mb-2">${esc(c.label || '')}</div>
+            <div class="text-[11px] text-slate-300 mb-3 leading-relaxed">${esc(quickLine)}</div>
             <div class="flex items-center justify-between">
               <div>
                 <span class="text-2xl font-bold ${sc}">${c.trust_score}</span>
@@ -4218,6 +4353,17 @@ This addendum governs the processing of personal data.
                 ${c.critical_count > 0 ? `<div class="text-[10px] text-red-400">${c.critical_count} critical</div>` : ''}
               </div>
             </div>
+            <div class="mt-3 grid gap-2 text-[11px]">
+              <div class="rounded-lg bg-slate-950/60 border border-slate-800 p-2">
+                <span class="text-slate-500 uppercase tracking-wider">Why it matters:</span>
+                <span class="text-slate-300"> ${esc(c.why_it_matters || 'Evidence-backed vendor decision.')}</span>
+              </div>
+              <div class="rounded-lg bg-slate-950/60 border border-slate-800 p-2">
+                <span class="text-indigo-300 uppercase tracking-wider">Different:</span>
+                <span class="text-slate-300"> ${esc(c.what_makes_us_different || 'DPDP map + playbook + gateway + exports.')}</span>
+              </div>
+              <div class="text-[10px] text-cyan-300 mono">${esc(c.recommended_demo || 'Click to run full audit pipeline')}</div>
+            </div>
           </div>
         `;
       }).join('');
@@ -4227,6 +4373,8 @@ This addendum governs the processing of personal data.
       // Set the domain in the audit input and switch to audit panel
       const auditInput = $('audit-vendor-input');
       if (auditInput) auditInput.value = domain;
+      const vendorInput = $('vendor-input');
+      if (vendorInput) vendorInput.value = domain;
       navTo('audit');
       runAuditPipeline();
     }
@@ -4456,7 +4604,7 @@ This addendum governs the processing of personal data.
         if (statDuration) statDuration.textContent = totalMs < 1000 ? `${totalMs}ms` : `${(totalMs / 1000).toFixed(1)}s`;
         if (statSources) statSources.textContent = sourcesQueried;
         if (statFindings) statFindings.textContent = totalFindings;
-        const apiCount = lastAuditResult?.intelligence_report?.apis_queried ? Object.values(lastAuditResult.intelligence_report.apis_queried).filter(v => v).length : 0;
+        const apiCount = lastAuditResult?.intelligence_report?.apis_queried ? Object.values(lastAuditResult.intelligence_report.apis_queried).filter(v => v === true || (v && typeof v === 'object')).length : 0;
         if (statApis) statApis.textContent = apiCount || '6+';
       }
 
@@ -4466,9 +4614,10 @@ This addendum governs the processing of personal data.
       // Also update the main scan view
       if (lastAuditResult && lastAuditResult.result) {
         lastScan = lastAuditResult.result;
-        try { renderOverview(lastScan); } catch {}
-        try { renderFindings(lastScan.findings || []); } catch {}
-        try { renderDPDP(lastScan.dpdp || []); } catch {}
+        try { renderOverview(lastScan); } catch (err) { console.warn('overview render failed', err); }
+        try { renderFindings(lastScan.findings || []); } catch (err) { console.warn('findings render failed', err); }
+        try { renderDpdp(lastScan.dpdp || [], lastScan.total_dpdp_exposure_inr || 0); } catch (err) { console.warn('dpdp render failed', err); }
+        try { ensureReportCard(); } catch (err) { console.warn('report card refresh failed', err); }
       }
 
       if (btn) { btn.disabled = false; btn.innerHTML = '<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Run Full Audit'; }
@@ -4512,7 +4661,17 @@ This addendum governs the processing of personal data.
         },
         result: {
           vendor, scanned_at: new Date().toISOString(), duration_ms: 2400,
-          findings: demoFindings, dpdp: [],
+          findings: demoFindings, dpdp: demoFindings.slice(0, Math.min(4, demoFindings.length)).map((f, i) => ({
+            finding_id: f.id,
+            clause: i === 0 ? '§8(5)' : i === 1 ? '§8(6)' : i === 2 ? '§16' : '§8(4)',
+            obligation: i === 0 ? 'Reasonable security safeguards' : i === 1 ? 'Breach notification to DPB and Data Principals' : i === 2 ? 'Restricted cross-border processing' : 'Processor contract and purpose limitation',
+            max_penalty_inr: i === 0 ? 2500000000 : i === 1 ? 2000000000 : 1000000000,
+            immediate_action: i === 0 ? 'Patch exposed services, rotate credentials, enforce MFA and TLS 1.2+.' : i === 1 ? 'Prepare DPB/Data Principal notification workflow and preserve evidence.' : i === 2 ? 'Validate jurisdiction, DPIA, and India-region processing option.' : 'Update DPA with sub-processor, deletion, audit, and purpose clauses.',
+            liability_note: 'Demo-mode DPDP mapping generated from deterministic vendor corpus.',
+            rag_quote: null,
+            rag_citation: null,
+            crosswalk: {},
+          })),
           ai_summary: `## Vendor Risk Assessment: ${vendor}\n\nTrust Score: ${score}/100 — Band: ${band.toUpperCase()}\n\nThis vendor ${band === 'block' ? 'presents critical security risks and should be immediately blocked' : band === 'watch' ? 'requires enhanced monitoring' : 'meets minimum security standards'}. ${critCount > 0 ? `${critCount} critical findings require immediate attention.` : 'No critical findings detected.'}\n\n**Recommendation**: ${band === 'block' ? 'BLOCK — Revoke vendor access immediately.' : band === 'watch' ? 'WATCH — Enhanced monitoring recommended.' : 'SAFE — Standard vendor oversight sufficient.'}`,
           trust: { score, band, color: band === 'block' ? '#ef4444' : band === 'watch' ? '#f59e0b' : '#10b981', label: band.toUpperCase() },
           total_dpdp_exposure_inr: band === 'block' ? 250000000 : band === 'watch' ? 80000000 : 5000000,
@@ -4526,7 +4685,25 @@ This addendum governs the processing of personal data.
           dpdp_clauses_triggered: Math.min(findingsCount, 4),
           total_exposure_inr: band === 'block' ? 250000000 : band === 'watch' ? 80000000 : 5000000,
           data_sources_used: ['shodan', 'hibp', 'crt.sh', 'virustotal', 'dns', 'tls'],
-          apis_queried: { shodan: false, hibp: false, virustotal: false, nuclei: false, ai: false },
+          apis_queried: {
+            dns: { mode: 'demo mock', findings: 1 },
+            tls: { mode: 'demo mock', findings: 1 },
+            crt_sh: { mode: 'demo mock', findings: 1 },
+            shodan: { mode: 'demo mock', findings: Math.max(0, critCount - 1) },
+            hibp: { mode: 'demo mock', findings: critCount > 0 ? 1 : 0 },
+            virustotal: { mode: 'demo mock', findings: band === 'block' ? 1 : 0 },
+            nuclei: { mode: 'demo mock', findings: band === 'safe' ? 0 : 1 },
+            ai: { mode: 'template fallback', findings: 0 },
+          },
+          fetch_log: [
+            `DNS hygiene: ${band === 'safe' ? 0 : 1} finding(s)`,
+            `TLS handshake: ${band === 'safe' ? 0 : 1} finding(s)`,
+            `crt.sh CT logs: ${band === 'safe' ? 1 : 2} finding(s)`,
+            `Shodan demo mock: ${Math.max(0, critCount - 1)} finding(s)`,
+            `HIBP demo mock: ${critCount > 0 ? 1 : 0} finding(s)`,
+            `VirusTotal demo mock: ${band === 'block' ? 1 : 0} finding(s)`,
+            `Nuclei demo mock: ${band === 'safe' ? 0 : 1} finding(s)`,
+          ],
           executive_summary: `This vendor ${band === 'block' ? 'presents critical risks to your organization' : band === 'watch' ? 'shows moderate risk indicators' : 'meets security requirements'}.`,
           recommendation: band === 'block' ? 'BLOCK — Immediate vendor access revocation required' : band === 'watch' ? 'WATCH — Enhanced monitoring recommended' : 'SAFE — Standard vendor oversight sufficient',
         },
@@ -4604,11 +4781,21 @@ This addendum governs the processing of personal data.
         <div>
           <div class="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">API Integration Status</div>
           <div class="flex flex-wrap gap-2">
-            ${Object.entries(ir.apis_queried || {}).map(([k, v]) => 
-              `<span class="text-xs px-2 py-1 rounded ${v ? 'bg-emerald-900/30 text-emerald-300 border border-emerald-700' : 'bg-slate-800 text-slate-500 border border-slate-700'}">${k}: ${v ? 'LIVE' : 'MOCK'}</span>`
-            ).join('')}
+            ${Object.entries(ir.apis_queried || {}).map(([k, v]) => {
+              const meta = (v && typeof v === 'object') ? v : { mode: v ? 'live' : 'mock', findings: null };
+              const isLive = String(meta.mode || '').includes('live');
+              return `<span class="text-xs px-2 py-1 rounded ${isLive ? 'bg-emerald-900/30 text-emerald-300 border border-emerald-700' : 'bg-slate-800 text-slate-400 border border-slate-700'}">${esc(k)}: ${esc(meta.mode || 'mock')}${meta.findings != null ? ` · ${meta.findings} findings` : ''}</span>`;
+            }).join('')}
           </div>
         </div>
+
+        ${(ir.fetch_log || []).length ? `
+        <div>
+          <div class="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">What VendorGuard fetched</div>
+          <div class="grid md:grid-cols-2 gap-2">
+            ${ir.fetch_log.map(x => `<div class="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs mono text-slate-300">${esc(x)}</div>`).join('')}
+          </div>
+        </div>` : ''}
 
         <!-- Pipeline Summary -->
         ${pipeline.steps ? `

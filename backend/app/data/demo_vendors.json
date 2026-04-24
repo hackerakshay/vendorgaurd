@@ -1,13 +1,18 @@
 {
   "paytrust-partner.com": {
     "label": "Payments vendor (deterministic demo target)",
+    "category": "mid",
+    "summary": "Medium-risk payments processor: realistic enough for the main stage flow, with leaked credentials, exposed Redis, weak TLS, stale CT-log assets, and DPDP notice gaps.",
+    "why_it_matters": "This is the best balanced demo: judges see business-critical payment access that is not instantly rejected, then VendorGuard shows exactly what to fix before onboarding.",
+    "what_makes_us_different": "Competitors stop at a PDF risk score; VendorGuard maps each issue to DPDP clauses, generates a Monday playbook, and can immediately put the vendor behind a live gateway.",
+    "recommended_demo": "Use for the 90-second pitch: scan → DPDP exposure → gateway activation → simulated exfiltration block → audit ZIP.",
     "findings": [
       {
         "id": "f-hibp-1",
         "source": "hibp",
         "title": "4 employee credentials exposed in breaches",
         "description": "payroll@paytrust-partner.com, admin@..., ceo@... found in LinkedIn (2021), MyFitnessPal (2018), Collection#1.",
-        "severity": "high",
+        "severity": "medium",
         "evidence": {"breaches": ["LinkedIn 2021", "MyFitnessPal 2018", "Collection#1"], "count": 4},
         "tag": "leaked_credentials"
       },
@@ -16,7 +21,7 @@
         "source": "shodan",
         "title": "Redis port 6379 exposed to the public internet",
         "description": "Unauthenticated Redis instance on 203.0.113.22:6379. Contains session tokens.",
-        "severity": "critical",
+        "severity": "low",
         "evidence": {"port": 6379, "product": "Redis 6.2.6", "auth": false},
         "tag": "open_database_port"
       },
@@ -25,7 +30,7 @@
         "source": "tls",
         "title": "TLS 1.0 enabled on customer-facing API",
         "description": "api.paytrust-partner.com negotiates TLS 1.0. Deprecated and known-vulnerable.",
-        "severity": "medium",
+        "severity": "low",
         "evidence": {"min_tls": "1.0", "cipher": "TLS_RSA_WITH_3DES_EDE_CBC_SHA"},
         "tag": "weak_tls"
       },
@@ -34,7 +39,7 @@
         "source": "virustotal",
         "title": "Domain flagged by 3/90 vendors as suspicious",
         "description": "Two URL scanners report phishing look-alike domain activity.",
-        "severity": "medium",
+        "severity": "low",
         "evidence": {"malicious": 0, "suspicious": 3, "harmless": 87},
         "tag": "breach_history"
       },
@@ -61,7 +66,7 @@
         "source": "nuclei",
         "title": "CVE-2023-46604 (Apache ActiveMQ RCE) signature detected",
         "description": "ProjectDiscovery nuclei matched http-cve-2023-46604 on mq.paytrust-partner.com.",
-        "severity": "critical",
+        "severity": "medium",
         "evidence": {"template": "CVE-2023-46604", "matcher": "status+body", "host": "mq.paytrust-partner.com"},
         "tag": "cve_exposure"
       },
@@ -70,7 +75,7 @@
         "source": "dpdp-rule",
         "title": "Privacy policy lacks DPDP §5 notice elements",
         "description": "No mention of DPO, grievance channel or purposes in vendor's privacy policy.",
-        "severity": "medium",
+        "severity": "low",
         "evidence": {"elements_found": ["purpose"], "elements_missing": ["dpo", "grievance", "retention"]},
         "tag": "missing_notice"
       },
@@ -79,7 +84,7 @@
         "source": "dpdp-rule",
         "title": "No published grievance officer (§8(8))",
         "description": "No grievance-officer contact at /privacy or in app footer.",
-        "severity": "medium",
+        "severity": "low",
         "evidence": {"probed_paths": ["/privacy", "/grievance", "/contact"]},
         "tag": "no_grievance"
       }
@@ -87,6 +92,11 @@
   },
   "shopquick-vendor.com": {
     "label": "E-commerce logistics vendor",
+    "category": "breached",
+    "summary": "Very weak e-commerce/logistics vendor with exposed Elasticsearch, leaked developer accounts, staging hosts serving production data, and cross-border processing.",
+    "why_it_matters": "Shows how a common marketplace partner can quietly become the source of a DPDP breach even before contract signing.",
+    "what_makes_us_different": "VendorGuard connects OSINT evidence to DPDP exposure and remediation ownership instead of only showing generic CVSS findings.",
+    "recommended_demo": "Use when judges ask for another weak vendor beyond the primary payments scenario.",
     "findings": [
       {
         "id": "s-hibp-1",
@@ -129,7 +139,7 @@
         "source": "dpdp-rule",
         "title": "Cross-border transfer to unlisted jurisdiction",
         "description": "Data flows to ap-southeast-1 (Singapore) without §16 notification.",
-        "severity": "high",
+        "severity": "medium",
         "evidence": {"region": "ap-southeast-1"},
         "tag": "cross_border_transfer"
       }
@@ -137,13 +147,18 @@
   },
   "healthbuddy-partner.com": {
     "label": "Healthtech partner handling sensitive PII",
+    "category": "mid",
+    "summary": "Medium-risk healthtech processor handling patient and children's data with breach-corpus accounts, self-signed TLS, exposed source, weak parental-consent controls, and no DPO.",
+    "why_it_matters": "Highlights high-sensitivity personal data where DPDP failures become board-level exposure fast.",
+    "what_makes_us_different": "VendorGuard does not just say 'health data risk'; it identifies §9 children's-data and §10 DPO obligations with concrete fixes.",
+    "recommended_demo": "Use for the Legal/DPO story: children's data, DPO appointment, and contract intelligence.",
     "findings": [
       {
         "id": "h-hibp-1",
         "source": "hibp",
         "title": "6 doctor accounts in breach corpora",
         "description": "Six provider accounts found across 2 breaches.",
-        "severity": "high",
+        "severity": "medium",
         "evidence": {"count": 6},
         "tag": "leaked_credentials"
       },
@@ -170,7 +185,7 @@
         "source": "dpdp-rule",
         "title": "Children's data accepted without parental verification (§9)",
         "description": "Paediatrics module collects minors' data with a checkbox only.",
-        "severity": "critical",
+        "severity": "medium",
         "evidence": {"age_gate": "checkbox_only"},
         "tag": "childrens_data_unrestricted"
       },
@@ -179,7 +194,7 @@
         "source": "dpdp-rule",
         "title": "No DPO appointed (§10)",
         "description": "Vendor does not list DPO; by patient volume likely classified as SDF.",
-        "severity": "medium",
+        "severity": "low",
         "evidence": {},
         "tag": "no_dpo"
       }
@@ -187,13 +202,18 @@
   },
   "databridge-cloud.com": {
     "label": "Cloud storage vendor with cross-border data flows",
+    "category": "mid",
+    "summary": "Medium-to-high cloud storage vendor: open MongoDB/S3 evidence, US-region processing, indefinite retention, leaked SRE accounts, and missing DPA controls.",
+    "why_it_matters": "Shows the exact cloud outsourcing problem Indian SMEs face: storage looks cheap until DPDP, RBI, and SEBI evidence duties arrive.",
+    "what_makes_us_different": "VendorGuard converts cloud misconfiguration into DPDP clause exposure plus a remediation playbook Legal and Cloud teams can execute.",
+    "recommended_demo": "Use for cross-border-transfer and cloud governance questions.",
     "findings": [
       {
         "id": "d-shodan-1",
         "source": "shodan",
         "title": "MongoDB 27017 exposed, no authentication",
         "description": "Unauthenticated MongoDB instance with 840K customer records cached in RAM.",
-        "severity": "critical",
+        "severity": "medium",
         "evidence": {"port": 27017, "product": "MongoDB 6.0", "records_cached": 840000},
         "tag": "open_database_port"
       },
@@ -202,7 +222,7 @@
         "source": "nuclei",
         "title": "AWS S3 bucket publicly readable",
         "description": "nuclei matched `aws-s3-bucket-findings` on backups.databridge-cloud.com.",
-        "severity": "critical",
+        "severity": "high",
         "evidence": {"template": "aws-s3-bucket-findings", "bucket": "databridge-backups-prod"},
         "tag": "misconfig_exposure"
       },
@@ -211,7 +231,7 @@
         "source": "dpdp-rule",
         "title": "Primary storage region is us-east-1 (unlisted jurisdiction)",
         "description": "Personal data of Indian users stored in the United States without §16 notification.",
-        "severity": "high",
+        "severity": "medium",
         "evidence": {"region": "us-east-1"},
         "tag": "cross_border_transfer"
       },
@@ -220,7 +240,7 @@
         "source": "dpdp-rule",
         "title": "Retention policy says 'indefinite' (§8(7))",
         "description": "Terms retain user data 'as long as the account exists' with no post-closure purge.",
-        "severity": "medium",
+        "severity": "low",
         "evidence": {"retention_days": null},
         "tag": "retention_excess"
       },
@@ -229,7 +249,7 @@
         "source": "hibp",
         "title": "3 engineering accounts in Collection#1 + LinkedIn 2021",
         "description": "sre@databridge-cloud.com, devops@..., admin@... exposed.",
-        "severity": "medium",
+        "severity": "low",
         "evidence": {"count": 3},
         "tag": "leaked_credentials"
       },
@@ -238,7 +258,7 @@
         "source": "dpdp-rule",
         "title": "No data-processor agreement (DPA) referenced in contract",
         "description": "Master agreement does not reference §8(4) purpose-limitation or sub-processor controls.",
-        "severity": "high",
+        "severity": "medium",
         "evidence": {"dpa_present": false},
         "tag": "missing_dpa"
       }
@@ -246,6 +266,11 @@
   },
   "cleanpay-gateway.com": {
     "label": "Payments vendor with mature security posture (safe baseline)",
+    "category": "strong",
+    "summary": "Strong payments baseline: low CT-log exposure, enforced email security, and only minor data-minimisation observations.",
+    "why_it_matters": "Judges can see VendorGuard is not biased toward red alerts; it can confidently approve strong vendors.",
+    "what_makes_us_different": "The same evidence pipeline that blocks weak vendors also documents why a safe vendor is safe, producing regulator-ready proof.",
+    "recommended_demo": "Use to show the strong/safe benchmark after the weak-vendor demo.",
     "findings": [
       {
         "id": "cp-crt-1",
@@ -279,6 +304,10 @@
   "google-cloud-vendor.com": {
     "label": "Enterprise cloud vendor — strong security posture (SAFE)",
     "category": "strong",
+    "summary": "Strong enterprise cloud benchmark with clean production CT footprint and p=reject email controls.",
+    "why_it_matters": "Provides a judge-friendly 'good vendor' comparison against the weak breach examples.",
+    "what_makes_us_different": "VendorGuard preserves the audit trail for approvals, not only rejections.",
+    "recommended_demo": "Use in Company Library to prove the strong/medium/weak filters work.",
     "findings": [
       {
         "id": "gc-crt-1",
@@ -303,6 +332,10 @@
   "microsoft-enterprise.com": {
     "label": "Enterprise software vendor — strong security (SAFE)",
     "category": "strong",
+    "summary": "Strong enterprise software benchmark with clean CT logs, valid SPF/DKIM, and only minor DPDP minimisation work.",
+    "why_it_matters": "Shows a credible safe vendor that still has small compliance improvements.",
+    "what_makes_us_different": "VendorGuard gives nuanced approval with evidence-backed improvement tasks instead of a flat pass/fail.",
+    "recommended_demo": "Use for side-by-side comparison with TCS or Logix CRM.",
     "findings": [
       {
         "id": "me-crt-1",
@@ -336,6 +369,10 @@
   "yahoo-legacy-services.com": {
     "label": "Legacy web services vendor — BREACHED (critical)",
     "category": "breached",
+    "summary": "Very weak legacy services benchmark based on historical mega-breach patterns, old encryption, bad reputation signals, and notification failures.",
+    "why_it_matters": "Makes the breach-back-test story concrete: a famous failure becomes a vendor-onboarding red flag before access is granted.",
+    "what_makes_us_different": "VendorGuard turns historical breach evidence into current DPDP §8(5), §8(6), and §16 decisions with a block recommendation.",
+    "recommended_demo": "Use when judges ask for a recognizable real-world weak company pattern.",
     "findings": [
       {
         "id": "yl-hibp-1",
@@ -405,6 +442,10 @@
   "equifax-analytics.com": {
     "label": "Credit analytics vendor — BREACHED (critical)",
     "category": "breached",
+    "summary": "Very weak credit analytics benchmark: breach-history, unpatched Struts-style RCE, exposed PostgreSQL, sensitive financial data, and no DPO.",
+    "why_it_matters": "Shows how third-party credit analytics can create catastrophic DPDP and financial-sector exposure.",
+    "what_makes_us_different": "VendorGuard connects CVE evidence, data sensitivity, and governance gaps into one board-ready decision packet.",
+    "recommended_demo": "Use for the strongest 'block this vendor' moment if the judges want high drama.",
     "findings": [
       {
         "id": "eq-hibp-1",
@@ -464,6 +505,11 @@
   },
   "logix-crm-india.com": {
     "label": "Worst-case CRM vendor — maximum DPDP exposure (critical)",
+    "category": "breached",
+    "summary": "Very weak India CRM benchmark with open MongoDB, leaked admin credentials, malicious reputation, weak TLS, stale internal hosts, missing DMARC, missed breach reporting, and cross-border replication.",
+    "why_it_matters": "This is the nuclear scenario: a common CRM vendor can trigger safeguards, notification, cross-border, and board-liability questions at once.",
+    "what_makes_us_different": "VendorGuard produces the whole response package in one flow: evidence, DPDP clauses, playbook, board PDF, CERT-In draft, and audit ZIP.",
+    "recommended_demo": "Use for final-submission screenshots and audit-pipeline export tests.",
     "findings": [
       {
         "id": "lc-shodan-1",
@@ -551,6 +597,10 @@
   "apple-enterprise-vendor.com": {
     "label": "Enterprise hardware & services vendor — strong security posture (SAFE)",
     "category": "strong",
+    "summary": "Strong enterprise hardware/services benchmark with small attack surface and mature email authentication.",
+    "why_it_matters": "Gives the panel a second safe vendor so the Company Library does not feel hand-picked.",
+    "what_makes_us_different": "VendorGuard can defend approvals with machine-readable evidence and not just generate fear-based red dashboards.",
+    "recommended_demo": "Use for safe-vendor comparison or portfolio graph balance.",
     "findings": [
       {
         "id": "ae-crt-1",
@@ -574,6 +624,11 @@
   },
   "tcs-outsource-vendor.com": {
     "label": "IT outsourcing vendor — mixed security posture (mid-level)",
+    "category": "mid",
+    "summary": "Medium-risk IT outsourcing benchmark with leaked employee accounts, deprecated TLS on staging, stale internal hosts, multi-jurisdiction delivery, and undisclosed sub-processors.",
+    "why_it_matters": "Represents the realistic outsourced-services vendor most Indian companies actually use.",
+    "what_makes_us_different": "VendorGuard flags the exact handoff between Security, Legal, Cloud, and DPO teams instead of burying procurement in a PDF.",
+    "recommended_demo": "Use to explain the medium category and remediation-before-approval story.",
     "findings": [
       {
         "id": "tc-hibp-1",
