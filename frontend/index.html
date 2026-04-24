@@ -294,9 +294,166 @@
       max-width: 640px; width: 92%; max-height: 82vh; overflow: auto;
       box-shadow: 0 20px 60px rgba(0,0,0,0.5);
     }
+
+    /* Submission visual refresh: same app flow, new colour + layout system */
+    :root {
+      --vg-bg: #020617;
+      --vg-panel: rgba(8, 13, 31, 0.78);
+      --vg-panel-strong: rgba(10, 18, 42, 0.92);
+      --vg-border: rgba(125, 211, 252, 0.18);
+      --vg-accent: #22d3ee;
+      --vg-accent-2: #8b5cf6;
+      --vg-accent-3: #14b8a6;
+      --vg-hot: #f43f5e;
+      --vg-ink: #e0f2fe;
+    }
+
+    body.vg-aurora {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 8% 0%, rgba(34, 211, 238, 0.18), transparent 28rem),
+        radial-gradient(circle at 92% 12%, rgba(139, 92, 246, 0.18), transparent 32rem),
+        linear-gradient(145deg, #020617 0%, #07111f 48%, #06121d 100%) !important;
+      color: var(--vg-ink);
+    }
+
+    body.vg-aurora::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(125, 211, 252, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(125, 211, 252, 0.035) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent 85%);
+    }
+
+    body.vg-aurora > * { position: relative; z-index: 1; }
+    body.vg-aurora > header {
+      background: rgba(2, 6, 23, 0.78) !important;
+      border-bottom-color: var(--vg-border) !important;
+      box-shadow: 0 18px 60px rgba(2, 6, 23, 0.45);
+    }
+
+    body.vg-aurora #app-shell { max-width: 1680px; margin: 0 auto; }
+    body.vg-aurora aside {
+      width: 272px !important;
+      background: linear-gradient(180deg, rgba(6, 13, 32, 0.92), rgba(3, 7, 18, 0.86)) !important;
+      border-right-color: var(--vg-border) !important;
+    }
+
+    body.vg-aurora main { padding: 28px !important; }
+    body.vg-aurora #brand-logo {
+      border-radius: 16px !important;
+      color: white !important;
+      background: linear-gradient(135deg, var(--vg-accent), var(--vg-accent-2)) !important;
+      box-shadow: 0 0 34px rgba(34, 211, 238, 0.22);
+    }
+
+    body.vg-aurora .btn-primary,
+    body.vg-aurora .btn-indigo {
+      color: white !important;
+      background: linear-gradient(135deg, var(--vg-accent), var(--vg-accent-2)) !important;
+      box-shadow: 0 12px 30px rgba(34, 211, 238, 0.18);
+    }
+
+    body.vg-aurora .btn-primary:hover:not(:disabled),
+    body.vg-aurora .btn-indigo:hover:not(:disabled) {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    body.vg-aurora .btn-ghost {
+      background: rgba(8, 13, 31, 0.42) !important;
+      border-color: rgba(125, 211, 252, 0.22) !important;
+      color: #bae6fd !important;
+    }
+    body.vg-aurora .btn-ghost:hover:not(:disabled) {
+      border-color: var(--vg-accent) !important;
+      color: white !important;
+      background: rgba(34, 211, 238, 0.10) !important;
+    }
+
+    body.vg-aurora .nav-btn:hover { background: rgba(34, 211, 238, 0.07) !important; }
+    body.vg-aurora .nav-btn.active {
+      border-left-color: var(--vg-accent) !important;
+      background: linear-gradient(90deg, rgba(34, 211, 238, 0.16), rgba(139, 92, 246, 0.08)) !important;
+      color: #cffafe !important;
+    }
+
+    body.vg-aurora .chip {
+      background: rgba(8, 13, 31, 0.62) !important;
+      border-color: rgba(125, 211, 252, 0.20) !important;
+      color: #c4e7ff !important;
+    }
+    body.vg-aurora .chip.active,
+    body.vg-aurora .chip.clickable:hover {
+      background: rgba(34, 211, 238, 0.12) !important;
+      border-color: rgba(34, 211, 238, 0.46) !important;
+      color: #67e8f9 !important;
+    }
+
+    body.vg-aurora .demo-banner,
+    body.vg-aurora .demo-badge {
+      background: linear-gradient(90deg, var(--vg-accent), var(--vg-accent-2)) !important;
+      color: white !important;
+    }
+
+    body.vg-aurora .health-banner {
+      background: rgba(7, 89, 133, 0.14) !important;
+      border-bottom-color: var(--vg-border) !important;
+      color: #bae6fd !important;
+    }
+
+    body.vg-aurora .rounded-2xl {
+      border-color: var(--vg-border) !important;
+      background-color: var(--vg-panel) !important;
+      box-shadow: 0 20px 60px rgba(2, 6, 23, 0.24);
+    }
+    body.vg-aurora section.panel.active > .rounded-2xl,
+    body.vg-aurora section.panel.active > .grid > .rounded-2xl,
+    body.vg-aurora section.panel.active > .flex + .rounded-2xl {
+      background: linear-gradient(180deg, var(--vg-panel-strong), rgba(7, 12, 28, 0.78)) !important;
+    }
+
+    body.vg-aurora input,
+    body.vg-aurora textarea,
+    body.vg-aurora select {
+      background-color: rgba(2, 6, 23, 0.70) !important;
+      border-color: rgba(125, 211, 252, 0.22) !important;
+    }
+
+    body.vg-aurora input:focus,
+    body.vg-aurora textarea:focus,
+    body.vg-aurora select:focus {
+      border-color: var(--vg-accent) !important;
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.12);
+    }
+
+    body.vg-aurora #audit-progress-bar,
+    body.vg-aurora .submission-gradient {
+      background-image: linear-gradient(90deg, var(--vg-accent), var(--vg-accent-2), var(--vg-accent-3)) !important;
+    }
+
+    body.vg-aurora .text-amber-400,
+    body.vg-aurora .text-amber-300,
+    body.vg-aurora .text-cyan-300 { color: #67e8f9 !important; }
+
+    body.vg-aurora .border-amber-500\/30,
+    body.vg-aurora .border-cyan-800\/50 { border-color: rgba(34, 211, 238, 0.30) !important; }
+
+    body.vg-aurora .bg-amber-500\/10,
+    body.vg-aurora .bg-cyan-900\/50 { background-color: rgba(34, 211, 238, 0.10) !important; }
+
+    @media (min-width: 1024px) {
+      body.vg-aurora main { padding-left: 32px !important; padding-right: 32px !important; }
+      body.vg-aurora .panel.active { max-width: 1320px; }
+    }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen">
+<body class="vg-aurora bg-slate-950 text-slate-100 min-h-screen">
 
   <!-- Demo Mode Banner (hidden by default) -->
   <div id="demo-banner" class="demo-banner hidden">
@@ -338,7 +495,7 @@
     <div class="flex items-center gap-3 px-5 py-3 flex-wrap overflow-hidden">
       <!-- Logo -->
       <div class="flex items-center gap-3 shrink-0">
-        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 grid place-items-center text-slate-900 font-black">V</div>
+        <div id="brand-logo" class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 grid place-items-center text-slate-900 font-black">V</div>
         <div class="leading-tight">
           <div class="text-sm font-bold tracking-tight">VendorGuard <span class="text-amber-400">AI</span></div>
           <div class="text-[10px] text-slate-400 mono">Rules · ML · RAG · DPDP Rules 2025</div>
@@ -429,7 +586,7 @@
   </header>
 
   <!-- =================== LAYOUT =================== -->
-  <div class="flex">
+  <div id="app-shell" class="flex">
 
     <!-- =================== SIDEBAR =================== -->
     <aside class="w-[240px] shrink-0 border-r border-slate-800 bg-slate-900/40 min-h-[calc(100vh-57px)] flex flex-col">
@@ -462,10 +619,10 @@
           <div id="scan-meta" class="text-[11px] mono text-slate-500"></div>
         </div>
 
-        <div class="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-slate-900/70 to-indigo-500/10 p-4 flex items-center justify-between gap-4 flex-wrap">
+        <div class="rounded-2xl border border-amber-500/30 submission-gradient bg-gradient-to-r from-amber-500/10 via-slate-900/70 to-indigo-500/10 p-4 flex items-center justify-between gap-4 flex-wrap">
           <div>
-            <div class="text-sm font-bold text-amber-200">Hackathon submission-ready checklist</div>
-            <div class="text-xs text-slate-300 mt-1">Demo companies, visible audit pipeline, DPDP evidence, board PDF, raw JSON, audit ZIP, and CERT-In/DPB exports are all on this screen.</div>
+            <div class="text-sm font-bold text-white">Hackathon submission-ready checklist</div>
+            <div class="text-xs text-cyan-50 mt-1">Demo companies, visible audit pipeline, DPDP evidence, board PDF, raw JSON, audit ZIP, and CERT-In/DPB exports are all on this screen.</div>
           </div>
           <div class="flex gap-2 flex-wrap">
             <button class="btn-ghost px-3 py-1.5 rounded-lg text-xs" onclick="navTo('companies')">Pick strong / medium / weak demo</button>
@@ -834,7 +991,7 @@
           <div>
             <h1 class="text-2xl font-bold tracking-tight flex items-center gap-3">
               Audit Pipeline
-              <span class="text-xs font-normal bg-gradient-to-r from-cyan-900/50 to-blue-900/50 text-cyan-300 px-2.5 py-1 rounded-full border border-cyan-800/50">6-Layer Deep Scan</span>
+              <span class="text-xs font-normal submission-gradient bg-gradient-to-r from-cyan-900/50 to-blue-900/50 text-cyan-300 px-2.5 py-1 rounded-full border border-cyan-800/50">6-Layer Deep Scan</span>
             </h1>
             <p class="text-sm text-slate-400 mt-1">Real-time multi-source OSINT + DPDP compliance mapping + AI risk scoring. Watch every data source, API call, and finding as it happens.</p>
           </div>
@@ -847,7 +1004,7 @@
             <input id="audit-vendor-input" type="text" placeholder="e.g. yahoo-legacy-services.com, equifax-analytics.com"
               class="w-full pl-9 pr-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-cyan-500 outline-none" />
           </div>
-          <button id="run-audit-btn" onclick="runAuditPipeline()" class="px-6 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-cyan-600 to-blue-600 text-white hover:from-cyan-500 hover:to-blue-500 transition-all shadow-lg shadow-cyan-900/30 flex items-center gap-2">
+          <button id="run-audit-btn" onclick="runAuditPipeline()" class="px-6 py-2.5 rounded-xl text-sm font-semibold submission-gradient bg-gradient-to-r from-cyan-600 to-blue-600 text-white hover:from-cyan-500 hover:to-blue-500 transition-all shadow-lg shadow-cyan-900/30 flex items-center gap-2">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             Run Full Audit
           </button>
@@ -874,7 +1031,7 @@
             <span id="audit-progress-pct" class="text-xs font-mono text-cyan-300">0%</span>
           </div>
           <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
-            <div id="audit-progress-bar" class="h-full bg-gradient-to-r from-cyan-500 via-blue-500 to-purple-500 rounded-full transition-all duration-500 ease-out" style="width:0%"></div>
+            <div id="audit-progress-bar" class="h-full submission-gradient bg-gradient-to-r from-cyan-500 via-blue-500 to-purple-500 rounded-full transition-all duration-500 ease-out" style="width:0%"></div>
           </div>
           <div class="flex justify-between mt-1">
             <span id="audit-elapsed-time" class="text-[10px] text-slate-500 font-mono">0.0s elapsed</span>
@@ -1264,7 +1421,7 @@
               <div id="agent-status" class="text-xs mono text-slate-500">idle</div>
             </div>
             <div class="w-full bg-slate-950 rounded-full h-2 overflow-hidden mb-4">
-              <div id="agent-progress" class="h-2 bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+              <div id="agent-progress" class="h-2 submission-gradient bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
             </div>
             <ol id="agent-steps" class="space-y-2 text-sm"></ol>
           </div>
